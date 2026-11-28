@@ -37,8 +37,15 @@ public static class NavMenu
 
         Add("appointments", "Appointments", "calendar", Any(Perm.AppointmentsView, Perm.AppointmentsAdd, Perm.AppointmentsReports),
             (Has(Perm.AppointmentsAdd), new("appointment-book", Has(Perm.PatientsAdd) ? "/Patients/Register?next=appointment" : "/Appointments/Book", "plus", "New Appointment")), // update 17: opens registration directly
-            (Has(Perm.AppointmentsView), new("appointments", "/Appointments", "calendar", "Doctor-wise Lists")),
+            // Update 20: the Doctor-wise Lists section is now "Doctor's Setup" (doctor list, logins, doctor-wise lists, records, reports).
+            (Has(Perm.AppointmentsView), new("appointments", "/Appointments", "calendar", "Doctor's Setup")),
+            (!Has(Perm.AppointmentsView) && Has(Perm.AppointmentsManageDoctors), new("appointments", "/Appointments/Doctors", "user-cross", "Doctor's Setup")),
             (Has(Perm.AppointmentsReports), new("appointment-reports", "/Appointments/Reports", "chart", "Appointment Reports", EmitDataNav: false)));
+
+        // Update 20: the doctor's own workspace (doctor logins) and doctor-wise consultation records.
+        Add("doctor", "Doctor", "stethoscope", Any(Perm.DoctorsConsult, Perm.DoctorsViewAllConsultations),
+            (Has(Perm.DoctorsConsult), new("doctor-workspace", "/Doctors", "stethoscope", "My Consultations")),
+            (Any(Perm.DoctorsConsult, Perm.DoctorsViewAllConsultations), new("doctor-records", "/Doctors/Records", "file", Has(Perm.DoctorsViewAllConsultations) ? "Consultation Records" : "My Consultation History", EmitDataNav: false)));
 
         Add("patients", "Patients & Visits", "users-round", Any(Perm.PatientsAdd, Perm.PatientsSearch, Perm.OpdView, Perm.OpdAdd, Perm.EmergencyView, Perm.EmergencyAdd),
             (Has(Perm.PatientsAdd), new("patient-register", "/Patients/Register", "plus", "Register Patient", EmitDataNav: false)),

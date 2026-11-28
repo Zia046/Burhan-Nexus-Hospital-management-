@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace BurhanNexus.HMS.Web.Pages.Appointments;
 
 /// <summary>
+/// Update 20: "Doctor's Setup" (was the doctor list of the Doctor-wise Lists) – everything of Update 17 plus PMDC number, designation,
+/// e-mail, profile picture, login status and the doctor's details page (login account management, records, account).
 /// Update 17: the doctor list of the Doctor-wise Lists with "+ Add Doctor" – name, consultation fee, specialty / department, contact, status.
 /// The consultation fee is the doctor's own consultation service (used automatically by the token booking; old appointments keep their fee).
 /// Fees are set by the administrator (Update 16 rule, checked on the server).
@@ -19,12 +21,14 @@ public class DoctorsModel : HmsPageModel
     private readonly IRegistrationSetupService _setup;
     private readonly IDepartmentService _departments;
     private readonly IFinanceSetupService _finance;
+    private readonly IDoctorSetupService _doctorSetup;
 
-    public DoctorsModel(IRegistrationSetupService setup, IDepartmentService departments, IFinanceSetupService finance)
+    public DoctorsModel(IRegistrationSetupService setup, IDepartmentService departments, IFinanceSetupService finance, IDoctorSetupService doctorSetup)
     {
         _setup = setup;
         _departments = departments;
         _finance = finance;
+        _doctorSetup = doctorSetup;
     }
 
     [BindProperty(SupportsGet = true, Name = "edit")] public int? EditId { get; set; }
@@ -32,6 +36,9 @@ public class DoctorsModel : HmsPageModel
     [BindProperty] public DoctorInput Form { get; set; } = new();
     [BindProperty] public decimal? Fee { get; set; }
     [BindProperty] public bool FeeIsFree { get; set; }
+    [BindProperty] public IFormFile? Photo { get; set; }
+    [BindProperty] public bool RemovePhoto { get; set; }
+    public IReadOnlyList<DoctorSetupRow> Rows { get; private set; } = Array.Empty<DoctorSetupRow>();
 
     public IReadOnlyList<Doctor> Doctors { get; private set; } = Array.Empty<Doctor>();
     public IReadOnlyList<DepartmentListItem> Departments { get; private set; } = Array.Empty<DepartmentListItem>();
@@ -45,9 +52,11 @@ public class DoctorsModel : HmsPageModel
     private async Task LoadAsync()
     {
         ViewData["Nav"] = "appointments";
+        ViewData["DoctorTab"] = "doctors";
         CanManage = await CanAsync(Perm.AppointmentsManageDoctors);
         CanFees = User.IsSystemAdministrator();
-        Doctors = await _setup.DoctorsAsync(activeOnly: false);
+        Rows = await _doctorSetup.ListAsync();
+        Doctors = Rows.Select(r => r.Doctor).ToList();
         Departments = await _departments.ListAsync(includeInactive: false);
         foreach (var r in (await _finance.ServicesAsync(activeOnly: true)).Where(r => r.Item.DoctorId is int && r.Item.Kind == ServiceKind.Consultation).OrderBy(r => r.Item.Id))
             Fees.TryAdd(r.Item.DoctorId!.Value, (r.CurrentFee, r.Item.IsFree));
@@ -60,7 +69,7 @@ public class DoctorsModel : HmsPageModel
         if (Editing is { } d)
         {
             Form = new DoctorInput { Name = d.Name, Qualification = d.Qualification, Specialty = d.Specialty, RegistrationNumber = d.RegistrationNumber,
-                ContactNumber = d.ContactNumber, DepartmentId = d.DepartmentId, IsActive = d.IsActive };
+                ContactNumber = d.ContactNumber, Designation = d.Designation, Email = d.Email, DepartmentId = d.DepartmentId, IsActive = d.IsActive };
             if (Fees.TryGetValue(d.Id, out var f)) { Fee = f.Fee; FeeIsFree = f.Free; }
         }
     }
@@ -75,10 +84,20 @@ public class DoctorsModel : HmsPageModel
         if (admin && isNew && !FeeIsFree && Fee is not > 0) ModelState.AddModelError(nameof(Fee), "Enter the consultation fee (or tick FREE).");
         if (Fee is decimal f && (f < 0 || f > 10_000_000 || decimal.Round(f, 2) != f)) ModelState.AddModelError(nameof(Fee), "Enter a valid consultation fee.");
         Form.ContactNumber ??= ""; // empty = clear the contact number
+        Form.Designation ??= "";
+        Form.Email ??= "";
+        if (Photo is { Length: > DoctorSetupService.MaxPhotoBytes }) ModelState.AddModelError(nameof(Photo), "The picture is too large (max 512 KB).");
         if (!ModelState.IsValid) return Page();
         var r = await _setup.SaveDoctorAsync(EditId, Form);
         if (!r.Succeeded) { AddErrors(r); return Page(); }
         var msg = $"Doctor '{Form.Name.Trim()}' {(isNew ? "added" : "saved")}.";
+        if (Photo is { Length: > 0 } || RemovePhoto)
+        {
+            byte[]? bytes = null;
+            if (Photo is { Length: > 0 }) { using var ms = new MemoryStream(); await Photo.CopyToAsync(ms); bytes = ms.ToArray(); }
+            var ph = await _doctorSetup.SavePhotoAsync(r.Value, bytes, Photo?.ContentType);
+            if (!ph.Succeeded) msg += " Picture not saved: " + ph.ErrorText;
+        }
         if (admin && (Fee is not null || FeeIsFree))
         {
             var current = Fees.TryGetValue(r.Value, out var cf) ? cf : ((decimal, bool)?)null;

@@ -212,6 +212,9 @@ public sealed class UserService : IUserService
         var guard = await GuardTargetAsync(user, allowSelf: false, ct);
         if (!guard.Succeeded) return guard;
         if (user.IsActive == active) return ServiceResult.Ok();
+        // Update 20: a doctor's login can only be used while the doctor is active in Doctor's Setup.
+        if (active && await _db.Doctors.AnyAsync(d => d.UserId == user.Id && !d.IsActive, ct))
+            return ServiceResult.Fail("This login belongs to an inactive doctor. Activate the doctor in Doctor's Setup first.");
 
         user.IsActive = active;
         user.UpdatedUtc = Now;

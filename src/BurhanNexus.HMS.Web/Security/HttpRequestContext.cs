@@ -32,6 +32,9 @@ public sealed partial class HttpRequestContext : IRequestContext
 
     public string? UserAgent => Http?.Request.Headers.UserAgent.ToString();
 
+    /// <summary>Update 20: loopback or private LAN address (the HMS is LAN-only; doctors cannot work from outside the hospital).</summary>
+    public bool IsLocalNetwork => Http is null || LocalNetwork.IsLocal(Http.Connection.RemoteIpAddress);
+
     public static string? SanitizeWorkstation(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;

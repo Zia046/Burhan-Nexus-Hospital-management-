@@ -105,6 +105,20 @@ public sealed class AuthService : IAuthService
             return LoginResult.Fail("This account is inactive. Please contact the administrator.");
         }
 
+        // Update 20: doctor logins – only while the doctor is active, and only from a computer on the hospital network (no remote access).
+        var doctor = await _db.Doctors.AsNoTracking().Where(d => d.UserId == user.Id).Select(d => new { d.IsActive, d.Name }).FirstOrDefaultAsync(ct);
+        if (doctor is { IsActive: false })
+        {
+            await RecordFailureAsync(user.Id, username, "Doctor inactive", ct);
+            return LoginResult.Fail("This doctor is inactive. Please contact the administrator.");
+        }
+        if (doctor is not null && !_ctx.IsLocalNetwork)
+        {
+            _audit.Add(AuditActions.DoctorLoginBlocked, "User", user.Id.ToString(), $"Doctor login '{user.Username}' refused from outside the hospital network ({_ctx.IpAddress})", success: false);
+            await RecordFailureAsync(user.Id, username, "Outside the hospital network", ct);
+            return LoginResult.Fail("Doctor accounts can only sign in from a computer on the hospital network.");
+        }
+
         if (needsRehash) cred.PasswordHash = _passwords.Hash(password);
         cred.FailedLoginCount = 0;
         cred.LockoutEndUtc = null;
@@ -173,10 +187,12 @@ public sealed class AuthService : IAuthService
             .FirstOrDefaultAsync(ct);
 
         var now = Now;
-        if (user is null || !user.IsActive || user.Stamp != securityStamp)
+        // Update 20: a doctor's session is only valid inside the hospital network.
+        var remoteDoctor = user is not null && !_ctx.IsLocalNetwork && await _db.Doctors.AnyAsync(d => d.UserId == userId, ct);
+        if (user is null || !user.IsActive || user.Stamp != securityStamp || remoteDoctor)
         {
             session.LogoutUtc = now;
-            session.LogoutReason = user is { IsActive: false } ? "Account deactivated" : "Session revoked";
+            session.LogoutReason = remoteDoctor ? "Outside the hospital network" : user is { IsActive: false } ? "Account deactivated" : "Session revoked";
             await _db.SaveChangesAsync(ct);
             return SessionCheck.Revoked;
         }

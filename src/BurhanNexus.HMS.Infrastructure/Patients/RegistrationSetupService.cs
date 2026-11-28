@@ -49,6 +49,9 @@ public sealed class DoctorInput
     public string? RegistrationNumber { get; set; }
     /// <summary>Update 17 (null = keep the stored contact number).</summary>
     public string? ContactNumber { get; set; }
+    /// <summary>Update 20 (null = keep the stored value).</summary>
+    public string? Designation { get; set; }
+    public string? Email { get; set; }
     public int? DepartmentId { get; set; }
     public bool IsActive { get; set; } = true;
 }
@@ -241,6 +244,9 @@ public sealed partial class RegistrationSetupService : IRegistrationSetupService
             return ServiceResult<int>.Fail("Qualification, specialty or registration number is too long.");
         if (i.DepartmentId is int dep && !await _db.Departments.AnyAsync(x => x.Id == dep, ct)) return ServiceResult<int>.Fail("Department not found.");
         if ((i.ContactNumber?.Trim().Length ?? 0) > 30) return ServiceResult<int>.Fail("The contact number is too long (max 30).");
+        if ((i.Designation?.Trim().Length ?? 0) > 100) return ServiceResult<int>.Fail("The designation is too long (max 100).");
+        if (!string.IsNullOrWhiteSpace(i.Email) && (i.Email.Trim().Length > 200 || !Regex.IsMatch(i.Email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$")))
+            return ServiceResult<int>.Fail("Enter a valid e-mail address.");
         // Update 17: no duplicate doctors (same name, "Dr." / spaces / case ignored).
         static string Norm(string n) => System.Text.RegularExpressions.Regex.Replace(n.Trim().ToUpperInvariant(), @"^(DR\.?\s*)|[\s\.]", "");
         var norm = Norm(i.Name);
@@ -258,19 +264,30 @@ public sealed partial class RegistrationSetupService : IRegistrationSetupService
             var found = await _db.Doctors.FirstOrDefaultAsync(x => x.Id == id, ct);
             if (found is null) return ServiceResult<int>.Fail("Doctor not found.");
             doc = found;
-            old = new { doc.Name, doc.Qualification, doc.Specialty, doc.RegistrationNumber, doc.DepartmentId, doc.IsActive };
+            old = new { doc.Name, doc.Qualification, doc.Specialty, doc.RegistrationNumber, doc.Designation, doc.Email, doc.DepartmentId, doc.IsActive };
         }
         doc.Name = i.Name.Trim();
         doc.Qualification = Clean(i.Qualification);
         doc.Specialty = Clean(i.Specialty);
         doc.RegistrationNumber = Clean(i.RegistrationNumber);
         if (i.ContactNumber is not null) doc.ContactNumber = Clean(i.ContactNumber);
+        if (i.Designation is not null) doc.Designation = Clean(i.Designation);
+        if (i.Email is not null) doc.Email = Clean(i.Email);
         doc.DepartmentId = i.DepartmentId;
+        var deactivated = doc.IsActive && !i.IsActive;
         doc.IsActive = i.IsActive;
         doc.UpdatedUtc = Now;
+        // Update 20: an inactive doctor immediately loses access – his login is deactivated and every open session ends.
+        if (deactivated && doc.UserId is int uid && await _db.Users.Include(u => u.Credential).FirstOrDefaultAsync(u => u.Id == uid && !u.IsSystemAdministrator, ct) is { } login && login.IsActive)
+        {
+            login.IsActive = false;
+            login.UpdatedUtc = Now;
+            if (login.Credential is not null) login.Credential.SecurityStamp = Guid.NewGuid().ToString("N");
+            _audit.Add(AuditActions.DoctorLoginChanged, "User", login.Id.ToString(), $"Login '{login.Username}' deactivated because doctor '{doc.Name}' was set inactive");
+        }
         await _db.SaveChangesAsync(ct);
         await _audit.LogAsync(AuditActions.DoctorSaved, "Doctor", doc.Id.ToString(), $"Doctor '{doc.Name}' {(id is null ? "added" : "updated")}", old,
-            new { doc.Name, doc.Qualification, doc.Specialty, doc.RegistrationNumber, doc.ContactNumber, doc.DepartmentId, doc.IsActive }, ct: ct);
+            new { doc.Name, doc.Qualification, doc.Specialty, doc.RegistrationNumber, doc.Designation, doc.Email, doc.ContactNumber, doc.DepartmentId, doc.IsActive }, ct: ct);
         return ServiceResult<int>.Ok(doc.Id);
     }
 

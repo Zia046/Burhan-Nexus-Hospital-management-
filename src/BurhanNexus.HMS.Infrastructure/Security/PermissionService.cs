@@ -99,6 +99,7 @@ public static class PermissionSeeder
         [Perm.PharmRefund] = Perm.PharmProcessReturns,
         [Perm.AppointmentsManageDoctors] = Perm.OpdSettings, // update 17: doctors were managed in OPD setup
         [Perm.DiseasesView] = Perm.PatientsView, // update 18: patient disease history
+        [Perm.DoctorsManageLogins] = Perm.UsersAdd, // update 20: doctor logins are user accounts
         // update 10: whoever managed service fees in Finance manages the central Fees & Services catalogue
         [Perm.SvcViewFees] = Perm.FinanceManageServiceFees,
         [Perm.SvcManageCatalogue] = Perm.FinanceManageServiceFees,

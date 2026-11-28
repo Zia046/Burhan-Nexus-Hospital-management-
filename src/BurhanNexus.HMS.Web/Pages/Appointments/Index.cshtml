@@ -1,10 +1,12 @@
 @page
 @model BurhanNexus.HMS.Web.Pages.Appointments.IndexModel
 @{
-    ViewData["Title"] = "Appointments";
+    ViewData["DoctorTab"] = "lists";
+    ViewData["Title"] = "Doctor's Setup – Doctor-wise Lists";
     var date = Model.Date!.Value;
     var groups = Model.Items.GroupBy(i => new { i.DoctorId, i.DoctorName, i.DoctorSpecialty }).OrderBy(g => g.Key.DoctorName).ToList();
 }
+<partial name="_DoctorSetupNav" />
 <div class="toolbar">
     <form method="get" class="filters wrap">
         <div class="input-icon"><svg class="icon"><use href="#i-search" /></svg><input name="q" value="@Model.Q" placeholder="Patient ID, appointment no., name or mobile" maxlength="100" /></div>

@@ -62,6 +62,8 @@ public static class DependencyInjection
         services.AddScoped<Patients.IEncounterService, Patients.EncounterService>();
         services.AddScoped<Patients.IAppointmentService, Patients.AppointmentService>();
         services.AddScoped<Patients.IDiseaseService, Patients.DiseaseService>(); // update 18
+        services.AddScoped<Patients.IDoctorSetupService, Patients.DoctorSetupService>(); // update 20
+        services.AddScoped<Patients.IConsultationService, Patients.ConsultationService>(); // update 20
         services.AddScoped<Printing.IPrinterProfileService, Printing.PrinterProfileService>();
         services.AddSingleton<Printing.INetworkPrinter, Printing.NetworkPrinter>();
         services.AddScoped<Finance.IFinanceSetupService, Finance.FinanceSetupService>();

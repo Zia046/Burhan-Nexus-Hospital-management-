@@ -137,9 +137,12 @@ public class Doctor
     [MaxLength(50)] public string? RegistrationNumber { get; set; }
     /// <summary>Update 17: contact number (optional).</summary>
     [MaxLength(30)] public string? ContactNumber { get; set; }
+    /// <summary>Update 20: designation (e.g. "Consultant Physician") and e-mail – printed on prescriptions.</summary>
+    [MaxLength(100)] public string? Designation { get; set; }
+    [MaxLength(200)] public string? Email { get; set; }
     public int? DepartmentId { get; set; }
     public Department? Department { get; set; }
-    /// <summary>Optional link to a user account (not required).</summary>
+    /// <summary>Optional link to a user account (Update 20: the doctor's own login, created by the Admin in Doctor's Setup – one doctor per user).</summary>
     public int? UserId { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedUtc { get; set; }

@@ -254,6 +254,15 @@ public static class AuditActions
     public const string DiseaseDeleted = "Disease.Deleted";
     public const string PatientDiseaseRecorded = "Patient.DiseaseRecorded";
     public const string DiseaseReportExported = "Disease.ReportExported";
+    // Update 20: Doctor's Setup, doctor login accounts and consultations
+    public const string DoctorLoginCreated = "Doctor.LoginCreated";
+    public const string DoctorLoginChanged = "Doctor.LoginChanged";
+    public const string DoctorLoginBlocked = "Doctor.LoginBlocked";
+    public const string DoctorPhotoChanged = "Doctor.PhotoChanged";
+    public const string ConsultationCreated = "Consultation.Created";
+    public const string ConsultationRevised = "Consultation.Revised";
+    public const string ConsultationPrinted = "Consultation.Printed";
+    public const string PatientRecordViewed = "Patient.RecordViewed";
     public const string ConsultationFeeReturned = "Appointment.FeeReturned";
     public const string ConsultationDiscount = "Appointment.FeeDiscount";
     public const string HospitalSettlement = "Finance.PaidToHospital";
