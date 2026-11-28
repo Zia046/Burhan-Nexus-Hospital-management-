@@ -85,6 +85,7 @@ else
                         </div>
                     </div>
                     <h3 class="section-title">Services</h3>
+                    <p class="muted small" data-test="services-hospital-only">Active hospital services only. Laboratory investigations are booked in the Laboratory module<a bn-permission="@Perm.LabBook" href="/Lab/Book@(Model.Patient is null ? "" : "?patientId=" + Model.Patient.Id)"> (New lab visit)</a>; service fees go to the Hospital Account, consultation fees to the doctor's account.</p>
                     <div class="table-wrap">
                         <table class="table table-compact collect-lines" data-lines>
                             <thead><tr><th>Service</th><th>Doctor</th><th class="num">Fee</th>@if (Model.CanDiscount) { <th class="num">Discount</th><th>Discount reason</th> }<th class="num">Pay now</th></tr></thead>

@@ -227,6 +227,27 @@ public static class ServiceCatalogue
         return q.NotSet ? $"The fee of “{q.Name}” is not set yet. Ask the administrator to enter it (Fees & Services) – or to mark it FREE." : null;
     }
 
+    /// <summary>Update 19: the standard catalogue services that are consultation fees (they may carry a doctor share).</summary>
+    public static readonly string[] ConsultationCodes = { "SVC-OPD-SPEC", "SVC-OPD-FUP", "SVC-OPD-OTH", "SVC-ER-CONS" };
+
+    /// <summary>
+    /// Update 19: only a consultation fee is credited to a doctor's account. Every other hospital service (procedures, dressings,
+    /// certificates …) goes to the Hospital Account even when a doctor is named on it.
+    /// </summary>
+    public static bool IsConsultation(ServiceItem s) => s.Kind == ServiceKind.Consultation || ConsultationCodes.Contains(s.Code);
+
+    /// <summary>
+    /// Update 19: services that belong to the Laboratory module (a laboratory catalogue test, the Laboratory type or the LAB category).
+    /// They are booked only in the Laboratory and never offered in the cashier's Services list.
+    /// </summary>
+    public static async Task<HashSet<int>> LaboratoryServiceIdsAsync(HmsDbContext db, CancellationToken ct = default)
+    {
+        var ids = await db.ServiceItems.AsNoTracking()
+            .Where(s => s.Kind == ServiceKind.Laboratory || s.ServiceCategory!.Code == Lab || db.LabTests.Any(t => t.ServiceItemId == s.Id))
+            .Select(s => s.Id).ToListAsync(ct);
+        return ids.ToHashSet();
+    }
+
     /// <summary>Update 16: one unified HMS – there is no Government fee schedule any more (the stored type only drives the pharmacy).</summary>
     public static Task<bool> IsGovernmentAsync(HmsDbContext db, CancellationToken ct = default) => Task.FromResult(false);
 }

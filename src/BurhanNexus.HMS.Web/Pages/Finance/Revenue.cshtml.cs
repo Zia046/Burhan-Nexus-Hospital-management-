@@ -36,6 +36,9 @@ public class RevenueModel : HmsPageModel
     public sealed record PatientRow(long PatientId, string PatientNumber, string Name, decimal Outstanding);
     public sealed record AdmissionRow(long Id, string Number, string Patient, DateTime Admitted, AdmissionStatus Status, decimal Net, decimal Paid);
 
+    /// <summary>Update 19: where the money collected in the period belongs (doctor accounts, Hospital Account, Laboratory …).</summary>
+    public sealed record AccountRow(string Key, string Account, string Detail, int Lines, decimal Amount);
+    public IReadOnlyList<AccountRow> Accounts { get; private set; } = Array.Empty<AccountRow>();
     public IReadOnlyList<Row> BySource { get; private set; } = Array.Empty<Row>();
     public IReadOnlyList<Row> ByDepartment { get; private set; } = Array.Empty<Row>();
     public IReadOnlyList<Row> ByApplicability { get; private set; } = Array.Empty<Row>();
@@ -108,6 +111,28 @@ public class RevenueModel : HmsPageModel
         Cashiers = (await receipts.GroupBy(r => r.CashierName).Select(g => new { g.Key, N = g.Count(), A = g.Sum(r => r.AmountPaid), Adv = g.Where(r => r.PaymentMethod!.Code == BillingService.AdvanceMethodCode).Sum(r => r.AmountPaid) }).ToListAsync())
             .Select(x => new CashierRow(x.Key, x.N, x.A, x.Adv)).OrderByDescending(x => x.Amount).ToList();
         CashierCollected = Cashiers.Sum(c => c.Amount);
+        // ---- Update 19: account distribution of the collections (each receipt line counted once) ----
+        var collected = await _db.ReceiptLines.AsNoTracking().Where(l => receipts.Any(r => r.Id == l.ReceiptId))
+            .Select(l => new { l.Amount, l.DoctorShare, l.DoctorId, Lab = l.Charge!.LabOrderId != null, Rad = l.Charge.RadiologyOrderId != null,
+                Pharm = l.Charge.PharmacyIssueId != null || l.Charge.PharmacySaleId != null, Ot = l.Charge.SurgeryId != null, Ipd = l.Charge.IpdAdmissionId != null,
+                l.Charge.ServiceKind, Item = l.Charge.ServiceItem }).ToListAsync();
+        var acc = new List<(string Key, string Account, string Detail, decimal Amount)>();
+        foreach (var l in collected)
+        {
+            if (l.Lab || l.ServiceKind == ServiceKind.Laboratory) acc.Add(("lab", "Laboratory", "Laboratory investigations (Laboratory module)", l.Amount));
+            else if (l.DoctorId != null && l.Item is not null && ServiceCatalogue.IsConsultation(l.Item) || l.DoctorShare > 0)
+            {
+                acc.Add(("doctor", "Doctor accounts", "Consultation fees – doctor's share", l.DoctorShare));
+                acc.Add(("hospital-consult", "Hospital Account", "Consultation fees – hospital's share (doctor arrangement)", l.Amount - l.DoctorShare));
+            }
+            else if (l.Rad) acc.Add(("radiology", "Hospital Account", "Radiology & imaging", l.Amount));
+            else if (l.Pharm) acc.Add(("pharmacy", "Hospital Account", "Pharmacy", l.Amount));
+            else if (l.Ot) acc.Add(("ot", "Hospital Account", "OT & procedures", l.Amount));
+            else if (l.Ipd) acc.Add(("ipd", "Hospital Account", "Inpatient (IPD) charges", l.Amount));
+            else acc.Add(("hospital", "Hospital Account", "Hospital services (OPD / emergency services, registration and other services)", l.Amount));
+        }
+        Accounts = acc.GroupBy(a => (a.Key, a.Account, a.Detail)).Select(g => new AccountRow(g.Key.Key, g.Key.Account, g.Key.Detail, g.Count(), g.Sum(a => a.Amount)))
+            .OrderBy(a => a.Key switch { "doctor" => 0, "hospital" => 1, "hospital-consult" => 2, "lab" => 9, _ => 5 }).ToList();
         DepartmentCollected = await _db.ReceiptLines.Where(l => receipts.Any(r => r.Id == l.ReceiptId)).SumAsync(l => (decimal?)l.Amount) ?? 0;
         var ledger = await _db.CashierLedger.AsNoTracking().Where(e => e.BusinessDate >= from && e.BusinessDate <= to && (Cashier == null || e.UserId == Cashier))
             .GroupBy(e => new { e.BusinessDate, e.EntryType }).Select(g => new { g.Key.BusinessDate, g.Key.EntryType, A = g.Sum(e => e.Amount) }).ToListAsync();

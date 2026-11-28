@@ -41,6 +41,19 @@ else { <p class="small muted" data-reconcile="ok">Check: department-wise collect
         </div>
     }
 }
+<div class="card" data-report="accounts">
+    <div class="card-header"><h2>Account distribution of collections</h2><small class="muted">Doctor accounts receive consultation fees only · hospital service fees go to the Hospital Account · laboratory fees stay in the Laboratory records</small></div>
+    <div class="table-wrap">
+        <table class="table table-compact">
+            <thead><tr><th>Account</th><th>Detail</th><th class="num">Lines</th><th class="num">Collected</th></tr></thead>
+            <tbody>
+            @foreach (var a in Model.Accounts) { <tr data-account="@a.Key"><td><strong>@a.Account</strong></td><td>@a.Detail</td><td class="num">@a.Lines</td><td class="num">@Fmt.Money(a.Amount)</td></tr> }
+            @if (Model.Accounts.Count == 0) { <tr><td colspan="4" class="empty">No collections.</td></tr> }
+            </tbody>
+            <tfoot><tr><th colspan="3">Total collected</th><th class="num">@Fmt.Money(Model.Accounts.Sum(a => a.Amount))</th></tr></tfoot>
+        </table>
+    </div>
+</div>
 @{ Table("Revenue by source (laboratory, radiology, OPD, emergency, admission fees, ward / bed, NICU equipment, pharmacy, OT …)", "source", Model.BySource); }
 @{ Table("Department-wise revenue", "department", Model.ByDepartment); }
 @{ Table("Government vs private services", "applicability", Model.ByApplicability); }
