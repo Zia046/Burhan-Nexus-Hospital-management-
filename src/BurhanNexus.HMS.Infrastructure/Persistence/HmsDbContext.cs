@@ -55,6 +55,10 @@ public class HmsDbContext : DbContext
     // Update 18
     public DbSet<Disease> Diseases => Set<Disease>();
     public DbSet<PatientDisease> PatientDiseases => Set<PatientDisease>();
+    // Update 20 – Doctor's Setup and consultations
+    public DbSet<DoctorPhoto> DoctorPhotos => Set<DoctorPhoto>();
+    public DbSet<Consultation> Consultations => Set<Consultation>();
+    public DbSet<ConsultationRevision> ConsultationRevisions => Set<ConsultationRevision>();
     public DbSet<HospitalSettlement> HospitalSettlements => Set<HospitalSettlement>();
     public DbSet<CashierLedgerEntry> CashierLedger => Set<CashierLedgerEntry>();
     public DbSet<DoctorLedgerEntry> DoctorLedger => Set<DoctorLedgerEntry>();
@@ -653,6 +657,33 @@ public class HmsDbContext : DbContext
             e.Property(x => x.RowVersion).IsRowVersion();
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Counter).WithMany().HasForeignKey(x => x.CounterId).OnDelete(DeleteBehavior.Restrict);
+        });
+        // ---- Update 20: Doctor's Setup (one login per doctor), doctor photos, consultations with revision history ----
+        b.Entity<Doctor>().HasIndex(x => x.UserId).IsUnique().HasFilter("\"UserId\" IS NOT NULL");
+        b.Entity<DoctorPhoto>(e =>
+        {
+            e.ToTable("DoctorPhotos");
+            e.HasKey(x => x.DoctorId);
+            e.HasOne<Doctor>().WithOne().HasForeignKey<DoctorPhoto>(x => x.DoctorId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Consultation>(e =>
+        {
+            e.ToTable("Consultations");
+            e.Property(x => x.RowVersion).IsRowVersion();
+            e.HasIndex(x => new { x.DoctorId, x.ConsultationDate });
+            e.HasIndex(x => new { x.PatientId, x.ConsultationDate });
+            e.HasIndex(x => x.AppointmentId);
+            e.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Doctor).WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PatientEncounter>().WithMany().HasForeignKey(x => x.EncounterId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Appointment>().WithMany().HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+            e.Ignore(x => x.Number);
+        });
+        b.Entity<ConsultationRevision>(e =>
+        {
+            e.ToTable("ConsultationRevisions");
+            e.HasIndex(x => new { x.ConsultationId, x.Revision }).IsUnique();
+            e.HasOne<Consultation>().WithMany().HasForeignKey(x => x.ConsultationId).OnDelete(DeleteBehavior.Restrict);
         });
         // ---- Update 18: Disease Master, visit-wise patient diseases, Pay to Hospital ----
         b.Entity<Disease>(e =>

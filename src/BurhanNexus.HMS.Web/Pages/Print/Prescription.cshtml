@@ -1,0 +1,66 @@
+@page "{id:long}"
+@model BurhanNexus.HMS.Web.Pages.Print.PrescriptionModel
+@{
+    Layout = null;
+    var c = Model.C; var p = c.Patient!; var d = c.Doctor!; var h = Model.Hospital;
+    var paperCss = Model.Paper == "A4" ? "A4 portrait" : "A5 portrait";
+    var gender = p.Gender switch { Gender.Male => "Male", Gender.Female => "Female", Gender.Other => "Other", _ => "—" };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@c.Number · @p.FullName</title>
+    <link rel="stylesheet" href="~/css/slips.css" asp-append-version="true" />
+    <style>@@page { size: @paperCss; margin: @(Model.Paper == "A4" ? "11mm" : "8mm"); }</style>
+</head>
+<body class="slip-body paper-@Model.Paper.ToLowerInvariant()">
+<div class="print-toolbar no-print">
+    <a class="tb-btn tb-light" href="/Doctors/Consultation/@c.Id">&larr; Back</a>
+    <strong>@c.Number</strong>
+    <span class="seg">
+        <a class="@(Model.Paper == "A5" ? "on" : "")" href="?paper=A5">A5</a>
+        <a class="@(Model.Paper == "A4" ? "on" : "")" href="?paper=A4">A4</a>
+    </span>
+    <span class="grow"></span>
+    <span class="print-hint">For PDF: choose “Save as PDF” as the printer.</span>
+    <button type="button" data-print>Print</button>
+</div>
+<article class="slip" data-slip="prescription">
+    <header class="s-head">
+        <img src="/branding/logo?v=@h.LogoVersion" alt="" />
+        <div class="s-hosp"><h1>@h.HospitalName</h1><p>@h.Address, @h.City · Ph: @h.ContactNumber</p></div>
+        <div class="s-doc"><div class="s-kind">PRESCRIPTION</div><div class="s-no">@c.Number</div></div>
+    </header>
+    <section class="s-doctor" data-prescriber>
+        <div><strong data-field="doctor">@d.Name</strong>@if (d.Qualification is not null) { <br /><span data-field="qualification">@d.Qualification</span> }
+            @if (d.Designation is not null) { <br /><span data-field="designation">@d.Designation</span> }@if (d.Specialty is not null) { <span> · @d.Specialty</span> }</div>
+        <div style="text-align:right">@if (d.RegistrationNumber is not null) { <span data-field="pmdc">PMDC No. <b>@d.RegistrationNumber</b></span><br /> }@(d.Department?.Name)</div>
+    </section>
+    <section class="s-patient">
+        <div class="mono big"><label>Patient ID</label><span>@p.PatientNumber</span></div>
+        <div class="wide big"><label>Patient name</label><span>@p.FullName</span></div>
+        <div><label>Age / Gender</label><span>@Model.AgeText / @gender</span></div>
+        <div><label>Date</label><span>@Fmt.Day(c.ConsultationDate)</span></div>
+    </section>
+    @if (!string.IsNullOrEmpty(c.Complaint)) { <div class="s-meta"><span><b>Complaint:</b> @c.Complaint</span></div> }
+    <div class="s-meta"><span><b>Diagnosis:</b> <span data-field="diagnosis">@c.Diagnosis</span></span></div>
+    <section class="s-body">
+        <div class="s-rx" style="width:100%">
+            <div class="rx">&#8478;</div>
+            <div class="rx-lines" style="white-space:pre-line" data-field="prescription">@c.Prescription</div>
+            @if (!string.IsNullOrEmpty(c.TreatmentNotes)) { <div class="advice"><h3>Advice / treatment</h3><div style="white-space:pre-line">@c.TreatmentNotes</div></div> }
+        </div>
+    </section>
+    <footer class="s-foot">
+        <div class="follow">Next visit: @(c.FollowUpDate is DateOnly f ? Fmt.Day(f) : "____________________")@(c.FollowUpAdvice is null ? "" : " – " + c.FollowUpAdvice)</div>
+        <div class="line">@d.Name<br />Signature</div>
+    </footer>
+    <div class="s-footer">
+        <span>Patient ID: <b>@p.PatientNumber</b> · please bring this prescription on your next visit (book the appointment at Reception).</span>
+        <div class="powered">Burhan Nexus Hospital Management · @c.Number@(c.Revision > 1 ? $" (revision {c.Revision})" : "") · printed @Fmt.DateTimeText(DateTime.UtcNow) by @User.Identity?.Name</div>
+    </div>
+</article>
+<script src="~/js/print.js" asp-append-version="true"></script>
+</body>
+</html>

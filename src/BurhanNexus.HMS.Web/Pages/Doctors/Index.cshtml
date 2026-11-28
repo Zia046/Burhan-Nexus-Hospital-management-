@@ -1,0 +1,57 @@
+@page
+@model BurhanNexus.HMS.Web.Pages.Doctors.IndexModel
+@{
+    ViewData["Title"] = "My Consultations";
+    var me = Model.Me;
+}
+<div class="page-header">
+    <div><h1>My Consultations</h1>
+        <p class="muted">@(me is null ? "This account is not linked to a doctor – consultations are recorded by the doctor's own login (Doctor's Setup → Details → Create login)." : $"{me.Name}{(me.Designation is null ? "" : " · " + me.Designation)} – today's patients, patient search and your consultations. Appointments are booked by Reception.")</p></div>
+    <div class="toolbar-actions"><a class="btn btn-light" href="/Doctors/Records"><svg class="icon icon-sm"><use href="#i-file" /></svg> Consultation history</a></div>
+</div>
+@if (me is not null)
+{
+    <div class="card" data-doctor-today>
+        <div class="card-header"><h2><svg class="icon"><use href="#i-calendar" /></svg> Today's patients – @Fmt.Day(Model.Today)</h2><small class="muted">Booked by Reception (read only)</small></div>
+        <div class="table-wrap"><table class="table table-compact">
+            <thead><tr><th class="num">Token</th><th>Patient</th><th>Patient ID</th><th>Complaint</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var a in Model.TodayList)
+            {
+                <tr data-appointment="@a.Id"><td class="num"><b>@a.TokenNumber</b></td><td>@a.Patient!.FullName</td><td class="mono small">@a.Patient.PatientNumber</td><td class="small">@a.Complaint</td>
+                    <td>@(Model.Consulted.Contains(a.Id) ? "Consulted" : a.Status == AppointmentStatus.Seen ? "Seen" : "Waiting")</td>
+                    <td class="actions nowrap"><a class="btn btn-light btn-sm" href="/Patients/Profile/@a.PatientId">Record</a>
+                        @if (!Model.Consulted.Contains(a.Id)) { <a class="btn btn-primary btn-sm" href="/Doctors/Consult?patientId=@a.PatientId&appointmentId=@a.Id" data-consult>Consult</a> }</td></tr>
+            }
+            @if (Model.TodayList.Count == 0) { <tr><td colspan="6" class="empty">No patients booked with you today.</td></tr> }
+            </tbody>
+        </table></div>
+    </div>
+}
+<div class="card">
+    <div class="card-header"><h2><svg class="icon"><use href="#i-search" /></svg> Find a patient</h2></div>
+    <div class="card-body">
+        <form method="get" class="filters"><div class="input-icon"><svg class="icon"><use href="#i-search" /></svg><input name="q" value="@Model.Q" placeholder="Patient ID, name, CNIC or mobile" maxlength="100" autofocus /></div><button class="btn btn-light" type="submit">Search</button></form>
+    </div>
+    @if (Model.Found.Count > 0 || !string.IsNullOrWhiteSpace(Model.Q))
+    {
+        <div class="table-wrap"><table class="table table-compact" data-doctor-search>
+            <thead><tr><th>Patient ID</th><th>Name</th><th>Age</th><th>Mobile</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.Found)
+            {
+                <tr><td class="mono small">@p.PatientNumber</td><td>@p.FullName</td><td>@p.AgeText</td><td>@p.MobileNumber</td>
+                    <td class="actions nowrap"><a class="btn btn-light btn-sm" href="/Patients/Profile/@p.Id">Record</a>@if (me is not null) { <a class="btn btn-primary btn-sm" href="/Doctors/Consult?patientId=@p.Id">Consult</a> }</td></tr>
+            }
+            @if (Model.Found.Count == 0) { <tr><td colspan="5" class="empty">No patient found. New patients are registered by Reception.</td></tr> }
+            </tbody>
+        </table></div>
+    }
+</div>
+@if (me is not null)
+{
+    <div class="card">
+        <div class="card-header"><h2><svg class="icon"><use href="#i-file" /></svg> Recent consultations</h2></div>
+        <partial name="_ConsultationTable" model="Model.Recent" />
+    </div>
+}

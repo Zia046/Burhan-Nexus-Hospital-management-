@@ -1,6 +1,7 @@
 @page
 @model BurhanNexus.HMS.Web.Pages.Appointments.ReportsModel
 @{
+    ViewData["DoctorTab"] = "reports";
     ViewData["Title"] = "Appointment reports";
     // Breakdown rows: per day for day/month, per month for year.
     var byMonth = Model.Period == "year";
@@ -16,6 +17,7 @@
         }).ToList();
     var activeDoctors = Model.Stats.Where(s => s.Total > 0).ToList();
 }
+<partial name="_DoctorSetupNav" />
 <div class="toolbar no-print">
     <form method="get" class="filters wrap">
         <select name="period" aria-label="Period" data-period-select>

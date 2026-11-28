@@ -1,0 +1,82 @@
+@page "{id:int}"
+@model BurhanNexus.HMS.Web.Pages.Doctors.DetailsModel
+@{
+    var d = Model.Row.Doctor;
+    var login = Model.Row.Login;
+    ViewData["Title"] = $"Doctor's Setup – {d.Name}";
+}
+<partial name="_DoctorSetupNav" />
+<div class="toolbar">
+    <a class="btn btn-light" href="/Appointments/Doctors">&larr; Doctors</a>
+    <div class="toolbar-actions">
+        @if (Model.CanEdit) { <a class="btn btn-light" href="/Appointments/Doctors?edit=@d.Id"><svg class="icon icon-sm"><use href="#i-edit" /></svg> Edit doctor</a> }
+        <a bn-permission="@Perm.FinanceManageDoctorAccounts" class="btn btn-light" href="/Finance/Doctors/Account/@d.Id"><svg class="icon icon-sm"><use href="#i-wallet" /></svg> Doctor account</a>
+        @if (Model.CanRecords) { <a class="btn btn-light" href="/Doctors/Records?doctorId=@d.Id"><svg class="icon icon-sm"><use href="#i-file" /></svg> Consultation history</a> }
+    </div>
+</div>
+<div class="grid-2">
+    <div class="card" data-doctor-info>
+        <div class="card-header"><h2>@d.Name</h2><span class="pill @(d.IsActive ? "pill-success" : "pill-danger")">@(d.IsActive ? "Active" : "Inactive")</span></div>
+        <div class="card-body">
+            @if (Model.Row.HasPhoto) { <img class="doctor-photo" src="/Doctors/Details/@d.Id?handler=Photo" alt="@d.Name" /> }
+            <dl class="kv">
+                <dt>PMDC registration no.</dt><dd class="mono" data-field="pmdc">@(d.RegistrationNumber ?? "—")</dd>
+                <dt>Designation</dt><dd>@(d.Designation ?? "—")</dd>
+                <dt>Qualification</dt><dd>@(d.Qualification ?? "—")</dd>
+                <dt>Specialization</dt><dd>@(d.Specialty ?? "—")</dd>
+                <dt>Department</dt><dd>@(d.Department?.Name ?? "—")</dd>
+                <dt>Contact number</dt><dd>@(d.ContactNumber ?? "—")</dd>
+                <dt>E-mail</dt><dd>@(d.Email ?? "—")</dd>
+                <dt>Consultations</dt><dd>@Model.Row.Consultations</dd>
+            </dl>
+        </div>
+    </div>
+    <div class="card" id="login" data-doctor-login-card>
+        <div class="card-header"><h2><svg class="icon"><use href="#i-user-cog" /></svg> Login account</h2></div>
+        <div class="card-body">
+            <p class="muted small">Doctors cannot register themselves – only the Hospital Admin creates their login. The doctor gets the restricted “Doctor” responsibility (patient records, reports, own consultations and prescriptions). Doctor accounts work only on computers of the hospital network.</p>
+            @if (login is null)
+            {
+                <p data-login-status="none"><strong>No login yet.</strong></p>
+                @if (Model.CanLogins && d.IsActive)
+                {
+                    <form method="post" asp-page-handler="CreateLogin" asp-route-id="@d.Id" class="form-grid" data-create-login>
+                        <div class="field"><label for="username">Login username <em>*</em></label><input id="username" name="username" maxlength="64" required autocomplete="off" /></div>
+                        <div class="field"><label for="password">Login password <em>*</em></label><input id="password" name="password" type="password" maxlength="128" required autocomplete="new-password" /></div>
+                        <label class="check span-2"><input type="checkbox" name="mustChange" value="true" checked /> Doctor must change the password at first sign-in</label>
+                        <div class="span-2"><button class="btn btn-primary" type="submit">Create login</button></div>
+                    </form>
+                }
+                else if (!d.IsActive) { <p class="muted">Activate the doctor to create a login.</p> }
+            }
+            else
+            {
+                <dl class="kv">
+                    <dt>Username</dt><dd class="mono" data-login-username>@login.Username</dd>
+                    <dt>Status</dt><dd data-login-status="@(login.IsActive ? "active" : "inactive")"><span class="pill @(login.IsActive ? "pill-success" : "pill-danger")">@(login.IsActive ? "Active" : "Inactive")</span></dd>
+                    <dt>Last sign-in</dt><dd>@(login.LastLoginUtc is DateTime t ? Fmt.DateTimeText(t) : "never")</dd>
+                    @if (login.MustChangePassword) { <dt>Password</dt><dd>must be changed at next sign-in</dd> }
+                </dl>
+                @if (Model.CanLogins)
+                {
+                    <form method="post" asp-page-handler="ResetPassword" asp-route-id="@d.Id" class="form-grid" data-reset-password>
+                        <div class="field"><label for="newpw">New password</label><input id="newpw" name="password" type="password" maxlength="128" required autocomplete="new-password" /></div>
+                        <label class="check"><input type="checkbox" name="mustChange" value="true" checked /> Must change at next sign-in</label>
+                        <div class="span-2"><button class="btn btn-light" type="submit">Reset password</button></div>
+                    </form>
+                    <form method="post" asp-page-handler="SetLogin" asp-route-id="@d.Id" class="inline-form">
+                        <input type="hidden" name="active" value="@(login.IsActive ? "false" : "true")" />
+                        <button class="btn @(login.IsActive ? "btn-danger" : "btn-success")" type="submit" data-toggle-login>@(login.IsActive ? "Deactivate login" : "Activate login")</button>
+                    </form>
+                }
+            }
+        </div>
+    </div>
+</div>
+@if (Model.CanRecords)
+{
+    <div class="card">
+        <div class="card-header"><h2><svg class="icon"><use href="#i-file" /></svg> Recent consultations</h2><a class="btn btn-light btn-sm" href="/Doctors/Records?doctorId=@d.Id">All</a></div>
+        <partial name="_ConsultationTable" model="Model.Recent" />
+    </div>
+}

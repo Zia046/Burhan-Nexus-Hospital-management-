@@ -1,0 +1,40 @@
+@page "{id:long}"
+@model BurhanNexus.HMS.Web.Pages.Doctors.ConsultationModel
+@{
+    var c = Model.C;
+    var p = c.Patient!;
+    ViewData["Title"] = $"{c.Number} – {p.FullName}";
+}
+<div class="page-header">
+    <div><h1>Consultation @c.Number</h1>
+        <p class="muted"><a href="/Patients/Profile/@p.Id"><strong>@p.FullName</strong></a> · <span class="mono">@p.PatientNumber</span> · @Fmt.Day(c.ConsultationDate) · @c.Doctor!.Name@(c.Revision > 1 ? $" · revision {c.Revision}" : "")</p></div>
+    <div class="toolbar-actions">
+        @if (Model.CanPrint) { <a class="btn btn-primary" href="/Print/Prescription/@c.Id" target="_blank" data-print-prescription><svg class="icon icon-sm"><use href="#i-printer" /></svg> Print prescription</a> }
+        @if (Model.CanEdit) { <a class="btn btn-light" href="/Doctors/Consult?id=@c.Id" data-correct><svg class="icon icon-sm"><use href="#i-edit" /></svg> Correct</a> }
+    </div>
+</div>
+<div class="card" data-consultation-view>
+    <div class="card-body">
+        <dl class="kv">
+            <dt>Presenting complaint</dt><dd>@(c.Complaint ?? "—")</dd>
+            <dt>Diagnosis</dt><dd data-field="diagnosis"><strong>@c.Diagnosis</strong></dd>
+            <dt>Prescription</dt><dd class="rx-text" data-field="prescription">@(c.Prescription ?? "—")</dd>
+            <dt>Treatment notes</dt><dd class="pre-line">@(c.TreatmentNotes ?? "—")</dd>
+            <dt>Follow-up</dt><dd>@(c.FollowUpDate is DateOnly f ? Fmt.Day(f) : "—")@(c.FollowUpAdvice is null ? "" : " · " + c.FollowUpAdvice) <small class="muted">(recommendation – booked by Reception)</small></dd>
+            <dt>Recorded</dt><dd>@Fmt.DateTimeText(c.CreatedUtc) by @c.CreatedByUsername@(c.Revision > 1 ? $" · last corrected {Fmt.DateTimeText(c.UpdatedUtc)} by {c.UpdatedByUsername}" : "")</dd>
+        </dl>
+    </div>
+</div>
+<div class="card" data-revisions>
+    <div class="card-header"><h2><svg class="icon"><use href="#i-history" /></svg> Revision history</h2><small class="muted">Every saved version is kept – nothing is overwritten or deleted.</small></div>
+    <div class="table-wrap"><table class="table table-compact table-fit">
+        <thead><tr><th class="num">Rev.</th><th>Saved</th><th>By</th><th>Reason</th><th>Diagnosis</th><th>Prescription</th><th>Treatment notes</th><th>Follow-up</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Revisions)
+        {
+            <tr data-revision="@r.Revision"><td class="num">@r.Revision</td><td class="nowrap small">@Fmt.DateTimeText(r.SavedUtc)</td><td>@r.SavedByUsername</td><td class="small">@(r.Reason ?? (r.Revision == 1 ? "Original" : ""))</td>
+                <td>@r.Diagnosis</td><td class="small pre-line">@r.Prescription</td><td class="small pre-line">@r.TreatmentNotes</td><td class="nowrap small">@(r.FollowUpDate is DateOnly rf ? Fmt.Day(rf) : "—")</td></tr>
+        }
+        </tbody>
+    </table></div>
+</div>

@@ -328,7 +328,15 @@ public static class PermissionCatalog
                 new(OtActions.Settings, "Manage OT Settings", "Charges, printing and clinical form fields of the OT"),
             }),
         Future("MinorOt", "Minor OT", "Minor operation theatre settings", "scissors"),
-        Future("Doctors", "Doctor Management", "Doctors, schedules and shares", "user-cross"),
+        // Update 20: Doctor's Setup – doctor login accounts and the doctor's own consultation records (diagnosis, prescription, follow-up).
+        new(Modules_.Doctors, "Doctor's Setup & Consultations", "Doctor login accounts, consultations, prescriptions and doctor-wise patient records", "user-cross", true, "/Doctors",
+            new PermissionAction[]
+            {
+                new(DoctorActions.ManageLogins, "Manage Doctor Login Accounts", "Create doctor logins, reset passwords, activate / deactivate (Hospital Admin)"),
+                new(DoctorActions.Consult, "Record Consultations", "Doctor: add diagnosis, treatment notes, prescriptions and follow-up recommendations (own patients)"),
+                new(DoctorActions.PrintPrescriptions, "Print Prescriptions", "Print own prescriptions and consultation documents"),
+                new(DoctorActions.ViewAllConsultations, "View All Doctors' Consultations", "Doctor-wise patient records of every doctor (otherwise only own)"),
+            }),
         new(Modules_.Finance, "Financial Management", "Cashier counters, receipts, deposits, refunds, doctor accounts and financial reports", "wallet", true, "/Finance",
             new PermissionAction[]
             {
@@ -457,6 +465,15 @@ public static class PermissionCatalog
         public const string Ot = "Ot";
         public const string Services = "Services";
         public const string Diseases = "Diseases";
+        public const string Doctors = "Doctors";
+    }
+
+    public static class DoctorActions
+    {
+        public const string ManageLogins = "ManageLogins";
+        public const string Consult = "Consult";
+        public const string PrintPrescriptions = "PrintPrescriptions";
+        public const string ViewAllConsultations = "ViewAllConsultations";
     }
 
     public static class DiseaseActions
@@ -1032,4 +1049,21 @@ public static class Perm
 
     public const string AuditView = "AuditLog.View";
     public const string AuditExport = "AuditLog.Export";
+
+    // Update 20: Doctor's Setup and consultations
+    public const string DoctorsManageLogins = "Doctors.ManageLogins";
+    public const string DoctorsConsult = "Doctors.Consult";
+    public const string DoctorsPrintPrescriptions = "Doctors.PrintPrescriptions";
+    public const string DoctorsViewAllConsultations = "Doctors.ViewAllConsultations";
+
+    /// <summary>
+    /// Update 20: the restricted "Doctor" responsibility given to every doctor login – clinical viewing and own consultations only
+    /// (no registration, bookings, queues, payments, financial reports, stock, staff or settings).
+    /// </summary>
+    public static readonly string[] DoctorRole =
+    {
+        PatientsSearch, PatientsView, PatientsVisits, PatientsPrint, OpdView, EmergencyView,
+        LabViewResults, LabViewPrevious, LabReprintReports, RadViewHistory, RadViewAttachments, RadReprintReport,
+        PharmViewPatientHistory, DiseasesView, DoctorsConsult, DoctorsPrintPrescriptions,
+    };
 }

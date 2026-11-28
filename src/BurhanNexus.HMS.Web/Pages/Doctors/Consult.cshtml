@@ -1,0 +1,51 @@
+@page
+@model BurhanNexus.HMS.Web.Pages.Doctors.ConsultModel
+@{
+    var p = Model.Patient;
+    var f = Model.Form;
+    var editing = Model.Editing is not null;
+    ViewData["Title"] = (editing ? "Correct consultation – " : "Consultation – ") + p.FullName;
+}
+<div class="page-header">
+    <div><h1>@(editing ? $"Correct {Model.Editing!.Number}" : "New consultation")</h1>
+        <p class="muted"><strong>@p.FullName</strong> · <span class="mono">@p.PatientNumber</span> · @Model.AgeText · @p.Gender@(Model.Me is null ? "" : " · " + Model.Me.Name)</p></div>
+    <div class="toolbar-actions">
+        <a class="btn btn-light" href="/Patients/Profile/@p.Id">Patient record</a>
+        <a bn-permission="@(Perm.LabViewPrevious + "|" + Perm.LabViewResults)" class="btn btn-light" href="/Lab/Patient/@p.Id"><svg class="icon icon-sm"><use href="#i-flask" /></svg> Lab reports</a>
+        <a bn-permission="@Perm.RadViewHistory" class="btn btn-light" href="/Radiology/Patient/@p.Id"><svg class="icon icon-sm"><use href="#i-scan" /></svg> X-ray / ultrasound</a>
+    </div>
+</div>
+<partial name="_ValidationSummary" />
+@if (Model.Me is null)
+{
+    <div class="alert alert-warning">This account is not linked to a doctor. Consultations are recorded with the doctor's own login.</div>
+}
+<form method="post" class="card" novalidate data-consult-form>
+    <input type="hidden" name="PatientId" value="@p.Id" />
+    @if (Model.AppointmentId is long aid && !editing) { <input type="hidden" name="AppointmentId" value="@aid" /> }
+    @if (editing) { <input type="hidden" name="Id" value="@Model.Editing!.Id" /><input type="hidden" name="RowVersion" value="@Model.RowVersion" /> }
+    <div class="card-body form-grid">
+        <div class="field span-2"><label for="Form_Complaint">Presenting complaint</label><input id="Form_Complaint" name="Form.Complaint" value="@f.Complaint" maxlength="1000" /></div>
+        <div class="field span-2"><label for="Form_Diagnosis">Diagnosis <em>*</em></label><input id="Form_Diagnosis" name="Form.Diagnosis" value="@f.Diagnosis" maxlength="1000" required /></div>
+        @if (!editing) { <div class="span-2"><partial name="_DiseasePicker" model="@(f.DiseaseName ?? string.Empty)" /></div> }
+        <div class="field span-2"><label for="Form_Prescription">Prescription <small class="muted">(one medicine / instruction per line – e.g. Tab. Paracetamol 500 mg · 1+1+1 · 5 days)</small></label>
+            <textarea id="Form_Prescription" name="Form.Prescription" rows="7" maxlength="4000">@f.Prescription</textarea></div>
+        <div class="field span-2"><label for="Form_TreatmentNotes">Treatment notes</label><textarea id="Form_TreatmentNotes" name="Form.TreatmentNotes" rows="4" maxlength="4000">@f.TreatmentNotes</textarea></div>
+        <div class="field"><label for="Form_FollowUpDate">Recommended follow-up date</label><input id="Form_FollowUpDate" name="Form.FollowUpDate" type="date" min="@Model.Today.ToString("yyyy-MM-dd")" value="@f.FollowUpDate?.ToString("yyyy-MM-dd")" />
+            <small class="muted">A recommendation – Reception books the appointment.</small></div>
+        <div class="field"><label for="Form_FollowUpAdvice">Follow-up advice</label><input id="Form_FollowUpAdvice" name="Form.FollowUpAdvice" value="@f.FollowUpAdvice" maxlength="500" /></div>
+        @if (editing)
+        {
+            <div class="field span-2"><label for="Reason">Reason for the correction <em>*</em></label><input id="Reason" name="Reason" value="@Model.Reason" maxlength="500" required />
+                <small class="muted">The earlier version is kept in the revision history (never overwritten).</small></div>
+        }
+    </div>
+    <div class="card-footer form-actions">
+        <a class="btn btn-light" href="@(editing ? $"/Doctors/Consultation/{Model.Editing!.Id}" : "/Doctors")">Cancel</a>
+        <button class="btn btn-primary" type="submit" data-save-consultation>@(editing ? "Save correction" : "Save consultation")</button>
+    </div>
+</form>
+<div class="card">
+    <div class="card-header"><h2><svg class="icon"><use href="#i-history" /></svg> Previous consultations &amp; prescriptions</h2></div>
+    <partial name="_ConsultationTable" model="Model.History" />
+</div>

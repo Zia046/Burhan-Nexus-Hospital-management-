@@ -1,0 +1,22 @@
+@page
+@model BurhanNexus.HMS.Web.Pages.Doctors.RecordsModel
+@{
+    ViewData["Title"] = Model.CanViewAll ? "Doctor's Setup – Consultation Records" : "My Consultation History";
+}
+@if (Model.CanViewAll) { <partial name="_DoctorSetupNav" /> }
+else { <div class="page-header"><div><h1>My Consultation History</h1><p class="muted">@(Model.OwnName ?? "This account is not linked to a doctor.")</p></div></div> }
+<div class="toolbar">
+    <form method="get" class="filters wrap">
+        @if (Model.CanViewAll)
+        {
+            <select name="doctorId" aria-label="Doctor"><option value="">All doctors</option>
+                @foreach (var d in Model.Doctors) { <option value="@d.Id" selected="@(Model.DoctorId == d.Id)">@d.Name</option> }</select>
+        }
+        <div class="input-icon"><svg class="icon"><use href="#i-search" /></svg><input name="q" value="@Model.Q" placeholder="Patient ID, name or diagnosis" maxlength="100" /></div>
+        <label class="inline-label">From <input type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" /></label>
+        <label class="inline-label">To <input type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" /></label>
+        <button class="btn btn-light" type="submit">Show</button>
+    </form>
+    <span class="muted small">@Model.Rows.Count consultation(s)</span>
+</div>
+<div class="card"><partial name="_ConsultationTable" model="Model.Rows" /></div>

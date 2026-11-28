@@ -1,11 +1,12 @@
 @page
 @model BurhanNexus.HMS.Web.Pages.Appointments.DoctorsModel
 @{
-    ViewData["Title"] = "Doctors";
+    ViewData["Title"] = "Doctor's Setup";
     var f = Model.Form;
 }
-<div class="page-header">
-    <div><h1>Doctors</h1><p class="muted">Doctors for the consultant tokens (Doctor-wise Lists). Inactive doctors are not offered for new appointments; their old records stay.</p></div>
+<partial name="_DoctorSetupNav" />
+<div class="toolbar">
+    <p class="muted">Doctors for consultations and consultant tokens. Inactive doctors are not offered for new appointments and cannot sign in; their old records stay.</p>
     <div class="toolbar-actions">
         <a class="btn btn-light" href="/Appointments">Doctor-wise Lists</a>
         @if (Model.CanManage) { <a class="btn btn-primary" href="/Appointments/Doctors?new=true" data-add-doctor><svg class="icon icon-sm"><use href="#i-plus" /></svg> Add Doctor</a> }
@@ -14,7 +15,7 @@
 <partial name="_ValidationSummary" />
 @if (Model.ShowForm)
 {
-    <form method="post" asp-route-edit="@Model.Editing?.Id" class="card" novalidate data-doctor-form>
+    <form method="post" asp-route-edit="@Model.Editing?.Id" class="card" novalidate data-doctor-form enctype="multipart/form-data">
         <div class="card-header"><h2>@(Model.Editing is null ? "Add Doctor" : "Edit " + Model.Editing.Name)</h2></div>
         <div class="card-body form-grid">
             <div class="field span-2"><label for="Form_Name">Doctor name <em>*</em></label><input id="Form_Name" name="Form.Name" value="@f.Name" maxlength="150" required placeholder="Dr. ..." /></div>
@@ -31,7 +32,11 @@
                 @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(f.DepartmentId == d.Id)">@d.Name</option> }</select></div>
             <div class="field"><label for="Form_ContactNumber">Contact number</label><input id="Form_ContactNumber" name="Form.ContactNumber" value="@f.ContactNumber" maxlength="30" inputmode="tel" /></div>
             <div class="field"><label for="Form_Qualification">Qualification</label><input id="Form_Qualification" name="Form.Qualification" value="@f.Qualification" maxlength="150" placeholder="MBBS, FCPS" /></div>
-            <input type="hidden" name="Form.RegistrationNumber" value="@f.RegistrationNumber" />
+            <div class="field"><label for="Form_RegistrationNumber">PMDC registration no.</label><input id="Form_RegistrationNumber" name="Form.RegistrationNumber" value="@f.RegistrationNumber" maxlength="50" /></div>
+            <div class="field"><label for="Form_Designation">Designation</label><input id="Form_Designation" name="Form.Designation" value="@f.Designation" maxlength="100" placeholder="Consultant Physician" /></div>
+            <div class="field"><label for="Form_Email">E-mail</label><input id="Form_Email" name="Form.Email" type="email" value="@f.Email" maxlength="200" /></div>
+            <div class="field"><label for="Photo">Profile picture <small class="muted">(optional, PNG / JPEG, max 512 KB)</small></label><input id="Photo" name="Photo" type="file" accept="image/png,image/jpeg,image/webp" />
+                @if (Model.Editing is { } pe && Model.Rows.Any(r => r.Doctor.Id == pe.Id && r.HasPhoto)) { <label class="check small"><input type="checkbox" name="RemovePhoto" value="true" /> Remove the current picture</label> }</div>
             <div class="field"><label for="Form_IsActive">Status</label><select id="Form_IsActive" name="Form.IsActive"><option value="true" selected="@f.IsActive">Active</option><option value="false" selected="@(!f.IsActive)">Inactive</option></select></div>
         </div>
         <div class="card-footer form-actions"><a class="btn btn-light" href="/Appointments/Doctors">Cancel</a><button class="btn btn-primary" type="submit" data-save-doctor>Save</button></div>
@@ -39,17 +44,19 @@
 }
 <div class="card">
     <div class="table-wrap"><table class="table table-compact" data-doctor-list>
-        <thead><tr><th>Doctor</th><th>Specialty / department</th><th>Contact</th><th class="num">Consultation fee</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Doctor</th><th>Designation / specialty / department</th><th>PMDC no.</th><th>Contact</th><th class="num">Consultation fee</th><th>Login</th><th>Status</th><th></th></tr></thead>
         <tbody>
-        @foreach (var d in Model.Doctors)
+        @foreach (var row in Model.Rows)
         {
+            var d = row.Doctor;
             <tr data-doctor="@d.Id" class="@(d.IsActive ? "" : "row-muted")"><td><strong>@d.Name</strong>@if (d.Qualification is not null) { <small class="muted block">@d.Qualification</small> }</td>
-                <td>@d.Specialty@(d.Department is null ? "" : (d.Specialty is null ? "" : " · ") + d.Department.Name)</td><td>@d.ContactNumber</td>
+                <td>@(string.Join(" · ", new[] { d.Designation, d.Specialty, d.Department?.Name }.Where(x => !string.IsNullOrEmpty(x))))</td><td class="mono small">@d.RegistrationNumber</td><td>@d.ContactNumber@if (d.Email is not null) { <small class="muted block">@d.Email</small> }</td>
                 <td class="num" data-doctor-fee>@(Model.Fees.TryGetValue(d.Id, out var fee) ? (fee.Free ? "FREE" : Fmt.Money(fee.Fee)) : "not set")</td>
+                <td data-doctor-login>@if (row.Login is { } l) { <span class="mono small">@l.Username</span> <span class="pill @(l.IsActive ? "pill-success" : "pill-danger")">@(l.IsActive ? "Active" : "Inactive")</span> } else { <span class="muted small">No login</span> }</td>
                 <td>@(d.IsActive ? "Active" : "Inactive")</td>
-                <td class="actions">@if (Model.CanManage) { <a class="btn btn-light btn-sm" href="/Appointments/Doctors?edit=@d.Id">Edit</a> }</td></tr>
+                <td class="actions nowrap"><a class="btn btn-light btn-sm" href="/Doctors/Details/@d.Id" data-doctor-details>Details</a>@if (Model.CanManage) { <a class="btn btn-light btn-sm" href="/Appointments/Doctors?edit=@d.Id">Edit</a> }</td></tr>
         }
-        @if (Model.Doctors.Count == 0) { <tr><td colspan="6" class="empty">No doctors yet – add the first doctor.</td></tr> }
+        @if (Model.Rows.Count == 0) { <tr><td colspan="8" class="empty">No doctors yet – add the first doctor.</td></tr> }
         </tbody>
     </table></div>
 </div>

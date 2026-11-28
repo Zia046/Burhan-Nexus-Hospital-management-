@@ -20,7 +20,15 @@
 @if (!Model.ShowDashboard)
 {
     <div class="card"><div class="card-body">
-        <p>Welcome to @profile?.HospitalName. Your administrator has not given you dashboard access yet. Use the menu on the left to open the sections assigned to you.</p>
+        @if (await PermCtx.HasAsync(Perm.DoctorsConsult))
+        {
+            <p>Welcome to @profile?.HospitalName. Open your consultations to see today's patients, patient records and prescriptions.</p>
+            <a class="btn btn-primary" href="/Doctors" data-test="home-my-consultations"><svg class="icon icon-sm"><use href="#i-stethoscope" /></svg> My Consultations</a>
+        }
+        else
+        {
+            <p>Welcome to @profile?.HospitalName. Your administrator has not given you dashboard access yet. Use the menu on the left to open the sections assigned to you.</p>
+        }
     </div></div>
 }
 else

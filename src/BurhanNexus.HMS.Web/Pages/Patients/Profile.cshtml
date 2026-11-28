@@ -51,6 +51,8 @@ else if (p.Status == PatientStatus.Archived)
         <a bn-permission="@Perm.OtCreateBooking" class="btn btn-light" href="/Ot/Book?patientId=@p.Id" data-test="profile-book-surgery"><svg class="icon icon-sm"><use href="#i-scissors" /></svg> Book surgery</a>
         @if (p.Gender == Gender.Female) { <a bn-permission="@Perm.IpdViewGynae" class="btn btn-light" href="/Ipd/Gynae/Patient/@p.Id" data-test="profile-gynae"><svg class="icon icon-sm"><use href="#i-stethoscope" /></svg> Gynae / ANC</a> }
         <a bn-permission="@Perm.RadCreateBooking" class="btn btn-light" href="/Radiology/Book?patientId=@p.Id" data-test="profile-book-radiology"><svg class="icon icon-sm"><use href="#i-scan" /></svg> X-Ray / Ultrasound</a>
+        @if (Model.CanConsultHere) { <a class="btn btn-primary" href="/Doctors/Consult?patientId=@p.Id" data-test="profile-consult"><svg class="icon icon-sm"><use href="#i-stethoscope" /></svg> Consult</a> }
+        <a bn-permission="@(Perm.LabViewPrevious + "|" + Perm.LabViewResults)" class="btn btn-light" href="/Lab/Patient/@p.Id" data-test="profile-lab-history"><svg class="icon icon-sm"><use href="#i-flask" /></svg> Lab reports</a>
         <a bn-permission="@Perm.PatientsPrint" class="btn btn-light" href="/Patients/Record/@p.Id" target="_blank"><svg class="icon icon-sm"><use href="#i-printer" /></svg> Print record</a>
     </div>
 </section>
@@ -115,6 +117,13 @@ else if (p.Status == PatientStatus.Archived)
     </div>
 
     <div class="stack">
+        @if (Model.ClinicalNotes is { } notes)
+        {
+            <div class="card" id="clinical" data-profile-clinical>
+                <div class="card-header"><h3><svg class="icon"><use href="#i-stethoscope" /></svg> Consultations &amp; prescriptions</h3></div>
+                <partial name="_ConsultationTable" model="notes" />
+            </div>
+        }
         @if (Model.Diseases is { } dis)
         {
             <div class="card" id="diseases" data-profile-diseases>

@@ -1,0 +1,15 @@
+@* Update 20: "Doctor's Setup" – one section for the doctor list, doctor logins, doctor-wise lists, consultation records and reports. *@
+@{
+    var tab = ViewData["DoctorTab"] as string;
+    string Cls(string t) => t == tab ? "active" : "";
+}
+<div class="page-header no-print" data-doctor-setup>
+    <div><h1>Doctor's Setup</h1><p class="muted">Doctors, doctor login accounts, doctor-wise lists, consultation records and reports.</p></div>
+</div>
+<nav class="subnav no-print">
+    <a bn-permission="@Perm.AppointmentsView" class="@Cls("lists")" href="/Appointments"><svg class="icon icon-sm"><use href="#i-calendar" /></svg> Doctor-wise Lists</a>
+    <a bn-permission="@(Perm.AppointmentsView + "|" + Perm.AppointmentsManageDoctors)" class="@Cls("doctors")" href="/Appointments/Doctors"><svg class="icon icon-sm"><use href="#i-user-cross" /></svg> Doctors</a>
+    <a bn-permission="@Perm.DoctorsViewAllConsultations" class="@Cls("records")" href="/Doctors/Records"><svg class="icon icon-sm"><use href="#i-file" /></svg> Consultation Records</a>
+    <a bn-permission="@Perm.AppointmentsReports" class="@Cls("reports")" href="/Appointments/Reports"><svg class="icon icon-sm"><use href="#i-chart" /></svg> Reports</a>
+    <a bn-permission="@Perm.FinanceManageDoctorAccounts" class="@Cls("accounts")" href="/Finance/Doctors"><svg class="icon icon-sm"><use href="#i-wallet" /></svg> Doctor Accounts</a>
+</nav>
