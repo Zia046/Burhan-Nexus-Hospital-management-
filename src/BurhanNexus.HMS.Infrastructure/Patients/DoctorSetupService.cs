@@ -22,7 +22,7 @@ public interface IDoctorSetupService
     Task<ServiceResult<int>> CreateLoginAsync(int doctorId, string username, string password, bool mustChangePassword, CancellationToken ct = default);
     Task<ServiceResult> ResetPasswordAsync(int doctorId, string password, bool mustChangePassword, CancellationToken ct = default);
     Task<ServiceResult> SetLoginActiveAsync(int doctorId, bool active, CancellationToken ct = default);
-    /// <summary>The restricted "Doctor" responsibility (created with <see cref="Perm.DoctorRole"/> when it does not exist yet).</summary>
+    /// <summary>The restricted "Doctor" responsibility (created with <see cref="DoctorRolePermissions.Keys"/> when it does not exist yet).</summary>
     Task<int> EnsureDoctorRoleAsync(CancellationToken ct = default);
     Task<ServiceResult> SavePhotoAsync(int doctorId, byte[]? data, string? contentType, CancellationToken ct = default);
     Task<DoctorPhoto?> PhotoAsync(int doctorId, CancellationToken ct = default);
@@ -162,10 +162,10 @@ public sealed class DoctorSetupService : IDoctorSetupService
             Name = DoctorRoleName, IsActive = true, CreatedUtc = now, UpdatedUtc = now,
             Description = "Doctor login (Update 20): patient records, medical history, lab / X-ray / ultrasound reports, own consultations and prescriptions. No registration, bookings, payments, finance, stock, staff or settings."
         };
-        var ids = await _db.Permissions.Where(p => Perm.DoctorRole.Contains(p.Key)).Select(p => p.Id).ToListAsync(ct);
+        var ids = await _db.Permissions.Where(p => DoctorRolePermissions.Keys.Contains(p.Key)).Select(p => p.Id).ToListAsync(ct);
         foreach (var id in ids) role.Permissions.Add(new RolePermission { PermissionId = id });
         _db.Roles.Add(role);
-        _audit.Add(AuditActions.RoleCreated, "Role", null, $"Responsibility '{DoctorRoleName}' created for doctor logins", newValues: new { Permissions = Perm.DoctorRole });
+        _audit.Add(AuditActions.RoleCreated, "Role", null, $"Responsibility '{DoctorRoleName}' created for doctor logins", newValues: new { Permissions = DoctorRolePermissions.Keys });
         await _db.SaveChangesAsync(ct);
         return role.Id;
     }

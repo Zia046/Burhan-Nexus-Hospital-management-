@@ -20,7 +20,7 @@ public class ResetAndCatalogTests : HmsTestBase
         Assert.True(doctors.IsAvailable);
         Assert.Equal(new[] { Perm.DoctorsManageLogins, Perm.DoctorsConsult, Perm.DoctorsPrintPrescriptions, Perm.DoctorsViewAllConsultations },
             doctors.Actions.Select(a => doctors.PermissionKey(a.Key)));
-        Assert.All(Perm.DoctorRole, k => Assert.Contains(k, PermissionCatalog.AllKeys));
+        Assert.All(DoctorRolePermissions.Keys, k => Assert.Contains(k, PermissionCatalog.AllKeys));
         // Phase 3: Finance became a real module with its own, specific financial permissions.
         var finance = PermissionCatalog.FindModule("Finance")!;
         Assert.True(finance.IsAvailable);

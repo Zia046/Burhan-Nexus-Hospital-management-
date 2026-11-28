@@ -1055,15 +1055,19 @@ public static class Perm
     public const string DoctorsConsult = "Doctors.Consult";
     public const string DoctorsPrintPrescriptions = "Doctors.PrintPrescriptions";
     public const string DoctorsViewAllConsultations = "Doctors.ViewAllConsultations";
+}
 
+/// <summary>Update 20: permissions of the restricted "Doctor" responsibility.</summary>
+public static class DoctorRolePermissions
+{
     /// <summary>
     /// Update 20: the restricted "Doctor" responsibility given to every doctor login – clinical viewing and own consultations only
     /// (no registration, bookings, queues, payments, financial reports, stock, staff or settings).
     /// </summary>
-    public static readonly string[] DoctorRole =
+    public static readonly string[] Keys =
     {
-        PatientsSearch, PatientsView, PatientsVisits, PatientsPrint, OpdView, EmergencyView,
-        LabViewResults, LabViewPrevious, LabReprintReports, RadViewHistory, RadViewAttachments, RadReprintReport,
-        PharmViewPatientHistory, DiseasesView, DoctorsConsult, DoctorsPrintPrescriptions,
+        Perm.PatientsSearch, Perm.PatientsView, Perm.PatientsVisits, Perm.PatientsPrint, Perm.OpdView, Perm.EmergencyView,
+        Perm.LabViewResults, Perm.LabViewPrevious, Perm.LabReprintReports, Perm.RadViewHistory, Perm.RadViewAttachments, Perm.RadReprintReport,
+        Perm.PharmViewPatientHistory, Perm.DiseasesView, Perm.DoctorsConsult, Perm.DoctorsPrintPrescriptions,
     };
 }
