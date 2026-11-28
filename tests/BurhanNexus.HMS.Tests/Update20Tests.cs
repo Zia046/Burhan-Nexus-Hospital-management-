@@ -123,10 +123,10 @@ public partial class AppointmentTests
         Assert.Equal(HttpStatusCode.OK, (await doc.GetAsync($"/Lab/Patient/{pid}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await doc.GetAsync($"/Radiology/Patient/{pid}")).StatusCode);
         // Not allowed: registration, OPD / emergency / lab bookings, appointments, payments, finance, pharmacy stock, doctors, staff, settings.
-        foreach (var url in new[] { "/Patients/Register", "/Opd/Register", "/Emergency/Register", "/Lab/Book", "/Appointments/Book", "/Appointments",
+        foreach (var page in new[] { "/Patients/Register", "/Opd/Register", "/Emergency/Register", "/Lab/Book", "/Appointments/Book", "/Appointments",
                      "/Finance/Collect", "/Finance/Dashboard", "/Finance/Revenue", "/Pharmacy/Receive", "/Appointments/Doctors", $"/Doctors/Details/{id}",
                      "/Users", "/Settings", "/Fees" })
-            Denied18(await doc.GetAsync(url), url);
+            Denied18(await doc.GetAsync(page), page);
         // A doctor cannot create logins (backend check, not only the UI).
         Denied18(await doc.PostFormAsync("/Doctors", new[] { P("username", "x"), P("password", DocPassword) }, $"/Doctors/Details/{id}?handler=CreateLogin"), "create login");
 
