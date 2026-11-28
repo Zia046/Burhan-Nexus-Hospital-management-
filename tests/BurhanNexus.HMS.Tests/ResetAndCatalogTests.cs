@@ -12,9 +12,15 @@ public class ResetAndCatalogTests : HmsTestBase
     public void Permission_catalogue_is_consistent()
     {
         Assert.Equal(PermissionCatalog.All.Count, PermissionCatalog.AllKeys.Count);
-        foreach (var module in new[] { "Patients", "Opd", "Emergency", "MinorOt", "Doctors", "Reports" })
+        foreach (var module in new[] { "Patients", "Opd", "Emergency", "MinorOt", "Reports" })
             foreach (var action in new[] { "View", "Add", "Edit", "Delete", "Print", "ExportPdf", "Verify", "Approve", "Cancel", "Refund", "FinancialAccess", "SettingsAccess" })
                 Assert.Contains($"{module}.{action}", PermissionCatalog.AllKeys);
+        // Update 20: Doctors became a real module (Doctor's Setup logins and consultations).
+        var doctors = PermissionCatalog.FindModule("Doctors")!;
+        Assert.True(doctors.IsAvailable);
+        Assert.Equal(new[] { Perm.DoctorsManageLogins, Perm.DoctorsConsult, Perm.DoctorsPrintPrescriptions, Perm.DoctorsViewAllConsultations },
+            doctors.Actions.Select(a => doctors.PermissionKey(a.Key)));
+        Assert.All(Perm.DoctorRole, k => Assert.Contains(k, PermissionCatalog.AllKeys));
         // Phase 3: Finance became a real module with its own, specific financial permissions.
         var finance = PermissionCatalog.FindModule("Finance")!;
         Assert.True(finance.IsAvailable);

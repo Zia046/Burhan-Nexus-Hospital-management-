@@ -156,7 +156,7 @@ public partial class AppointmentTests
         Assert.Contains("data-revision=\"2\"", view);
 
         // Prescription print: doctor's name, qualification, designation, PMDC number.
-        var print = await doc.GetHtmlAsync($"/Print/Prescription/{cid}");
+        var print = WebUtility.HtmlDecode(await doc.GetHtmlAsync($"/Print/Prescription/{cid}"));
         Assert.Contains("data-field=\"doctor\">Dr. Rx Twenty", print);
         Assert.Contains("MBBS, FCPS", print);
         Assert.Contains("Consultant Physician", print);
