@@ -1,0 +1,9 @@
+screenshot p2-01-opd-setup
+screenshot p2-zz-failure
+
+ERRORS:
+SCRIPT FAILURE: page.fill: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('[name=\'Patient.DateOfBirth\']')
+
+    at /home/runner/work/Burhan-Nexus-Hospital-management-/Burhan-Nexus-Hospital-management-/tools/ui-check/phase2.mjs:71:14
