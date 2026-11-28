@@ -56,7 +56,7 @@ public partial class FinanceTests : Phase2TestBase
         return (b, id);
     }
 
-    private async Task<int> ServiceAsync(Browser admin, string code, string name, decimal fee, string kind = "Laboratory", bool partial = false, int? doctorId = null)
+    private async Task<int> ServiceAsync(Browser admin, string code, string name, decimal fee, string kind = "Other", bool partial = false, int? doctorId = null)
     {
         var fields = new List<KeyValuePair<string, string>>
         {

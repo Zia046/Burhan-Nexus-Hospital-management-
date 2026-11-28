@@ -162,10 +162,13 @@ public sealed class BillingService : IBillingService
         var priced = new List<(NewChargeLine Line, ServiceItem Service, Doctor? Doctor, decimal Fee, decimal Discount, decimal Net, decimal Pay)>();
         var lineIds = lines.Select(l => l.ServiceItemId).ToList();
         var radiologyItems = await _db.RadiologyServices.AsNoTracking().Where(r => lineIds.Contains(r.ServiceItemId)).Select(r => r.ServiceItemId).ToListAsync(ct);
+        // Update 19: laboratory investigations are booked only in the Laboratory module (their fee is charged there and paid as a balance).
+        var labItems = await ServiceCatalogue.LaboratoryServiceIdsAsync(_db, ct);
         foreach (var l in lines)
         {
             if (!services.TryGetValue(l.ServiceItemId, out var s) || !s.IsActive) { errors.Add("A selected service is not available."); continue; }
             if (s.Kind == ServiceKind.Pharmacy && l.PresetFee is null) { errors.Add("Medicines are billed from the Pharmacy module (sale or patient issue)."); continue; }
+            if (labItems.Contains(s.Id) && l.PresetFee is null) { errors.Add($"{s.Name} is a laboratory investigation – book it in the Laboratory module (Laboratory → New registration / booking), then collect the balance."); continue; }
             if (radiologyItems.Contains(s.Id)) { errors.Add($"{s.Name} is billed when the examination is booked in Radiology – book it there, then collect the balance."); continue; }
             if (s.Counters.Count > 0 && s.Counters.All(c => c.CounterId != input.CounterId)) { errors.Add($"{s.Name} cannot be collected at {counter!.Name}."); continue; }
             var doctorId = l.DoctorId ?? s.DoctorId;
@@ -235,7 +238,9 @@ public sealed class BillingService : IBillingService
             var newCharges = new List<(Charge Charge, decimal Pay)>();
             foreach (var p in priced)
             {
-                var share = p.Doctor is null ? 0 : FinanceMath.DoctorShare(p.Doctor.ShareType, p.Doctor.ShareValue, p.Net);
+                // Update 19: only a consultation fee is shared with the doctor – every other service fee stays in the Hospital Account.
+                var consult = p.Doctor is not null && ServiceCatalogue.IsConsultation(p.Service);
+                var share = consult ? FinanceMath.DoctorShare(p.Doctor!.ShareType, p.Doctor.ShareValue, p.Net) : 0;
                 var c = new Charge
                 {
                     ChargeNumber = await FinanceDb.NextNumberAsync(_db, HmsDbContext.ChargeNumberSequence, "CHG", today, ct),
@@ -243,7 +248,7 @@ public sealed class BillingService : IBillingService
                     ServiceName = p.Line.PresetName ?? p.Service.Name, PharmacySaleId = p.Line.PharmacySaleId, DepartmentId = p.Service.DepartmentId ?? p.Doctor?.DepartmentId, DoctorId = p.Doctor?.Id, DoctorName = p.Doctor?.Name,
                     Fee = p.Fee, Discount = p.Discount, NetAmount = p.Net, PaidAmount = 0, AllowPartialPayment = p.Service.AllowPartialPayment,
                     DiscountReason = p.Discount > 0 ? T(p.Line.DiscountReason, 200) : null,
-                    DoctorShareType = p.Doctor?.ShareType ?? DoctorShareType.HospitalKeepsAll, DoctorShareValue = p.Doctor?.ShareValue ?? 0, DoctorShareAmount = share,
+                    DoctorShareType = consult ? p.Doctor!.ShareType : DoctorShareType.HospitalKeepsAll, DoctorShareValue = consult ? p.Doctor!.ShareValue : 0, DoctorShareAmount = share,
                     Status = p.Net == 0 ? ChargeStatus.Paid : ChargeStatus.Unpaid, BusinessDate = today, CreatedUtc = now,
                     CreatedByUserId = userId, CreatedByUsername = user.Username
                 };
@@ -290,7 +295,11 @@ public sealed class BillingService : IBillingService
                         Description = $"Receipt {receipt.ReceiptNumber} ({method.Name})", BusinessDate = today, CreatedUtc = now,
                         CreatedByUserId = userId, CreatedByUsername = user.Username
                     });
-                foreach (var l in receipt.Lines.Where(l => l.DoctorId != null && (l.DoctorShare > 0 || l.Amount > 0)))
+                // Update 19: the doctor's account shows consultation fees only (a service performed by a doctor is hospital income).
+                var lineItemIds = receipt.Lines.Where(l => l.DoctorId != null).Select(l => l.Charge!.ServiceItemId).Distinct().ToList();
+                var consultItems = (await _db.ServiceItems.AsNoTracking().Where(s => lineItemIds.Contains(s.Id)).ToListAsync(ct))
+                    .Where(ServiceCatalogue.IsConsultation).Select(s => s.Id).ToHashSet();
+                foreach (var l in receipt.Lines.Where(l => l.DoctorId != null && (l.DoctorShare > 0 || l.Amount > 0 && consultItems.Contains(l.Charge!.ServiceItemId))))
                     _db.DoctorLedger.Add(new DoctorLedgerEntry
                     {
                         DoctorId = l.DoctorId!.Value, EntryType = DoctorEntryType.ConsultationShare, Amount = l.DoctorShare, GrossAmount = l.Amount,

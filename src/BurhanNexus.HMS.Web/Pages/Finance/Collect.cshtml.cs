@@ -60,6 +60,7 @@ public class CollectModel : HmsPageModel
     public PatientEncounter? Encounter { get; private set; }
     public bool CanDiscount { get; private set; }
     public bool NotAssigned { get; private set; }
+    public HashSet<int> LabItems { get; private set; } = new();
 
     private async Task LoadAsync()
     {
@@ -69,9 +70,12 @@ public class CollectModel : HmsPageModel
         var isAdmin = User.IsSystemAdministrator();
         Counters = isAdmin ? (await _setup.CountersAsync(activeOnly: true)).Select(c => c.Counter).ToList() : await _setup.CountersOfUserAsync(me);
         NotAssigned = Counters.Count == 0;
-        var radiologyItems = await HttpContext.RequestServices.GetRequiredService<BurhanNexus.HMS.Infrastructure.Persistence.HmsDbContext>()
-            .RadiologyServices.Select(r => r.ServiceItemId).ToListAsync();
-        Services = (await _setup.ServicesAsync(activeOnly: true)).Where(s => s.Item.Kind != ServiceKind.Pharmacy && !radiologyItems.Contains(s.Item.Id)).ToList();
+        var db = HttpContext.RequestServices.GetRequiredService<BurhanNexus.HMS.Infrastructure.Persistence.HmsDbContext>();
+        var radiologyItems = await db.RadiologyServices.Select(r => r.ServiceItemId).ToListAsync();
+        // Update 19: the Services list holds active hospital services only – laboratory investigations are booked in the Laboratory module.
+        LabItems = await ServiceCatalogue.LaboratoryServiceIdsAsync(db);
+        Services = (await _setup.ServicesAsync(activeOnly: true))
+            .Where(s => s.Item.IsActive && s.Item.Kind != ServiceKind.Pharmacy && !radiologyItems.Contains(s.Item.Id) && !LabItems.Contains(s.Item.Id)).ToList();
         Doctors = await _registration.DoctorsAsync(activeOnly: true);
         Methods = await _setup.PaymentMethodsAsync(activeOnly: true);
         CanDiscount = await CanAsync(Perm.FinanceDiscount);
@@ -106,7 +110,7 @@ public class CollectModel : HmsPageModel
         Input.CounterId = Counters.Count == 1 ? Counters[0].Id : 0;
         Input.PaymentMethodId = Methods.FirstOrDefault(m => m.CountsAsCashInHand)?.Id ?? Methods.FirstOrDefault()?.Id ?? 0;
         // Coming from an OPD visit / appointment: suggest its service (unless it is already billed).
-        if (Encounter?.ServiceItemId is int sid && EncounterCharges.All(c => c.Status == ChargeStatus.Cancelled))
+        if (Encounter?.ServiceItemId is int sid && Services.Any(s => s.Item.Id == sid) && EncounterCharges.All(c => c.Status == ChargeStatus.Cancelled))
             Lines.Add(new NewChargeLine { ServiceItemId = sid, DoctorId = Encounter.DoctorId, EncounterId = Encounter.Id });
         return Page();
     }
