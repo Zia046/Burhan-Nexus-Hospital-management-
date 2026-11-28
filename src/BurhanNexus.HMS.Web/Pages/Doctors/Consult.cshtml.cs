@@ -37,7 +37,7 @@ public class ConsultModel : HmsPageModel
     public Consultation? Editing { get; private set; }
     public string AgeText { get; private set; } = "—";
     public DateOnly Today { get; private set; }
-    public IReadOnlyList<ConsultationRow> History { get; private set; } = Array.Empty<ConsultationRow>();
+    public IReadOnlyList<ConsultationNoteRow> History { get; private set; } = Array.Empty<ConsultationNoteRow>();
 
     private async Task<IActionResult?> LoadAsync()
     {

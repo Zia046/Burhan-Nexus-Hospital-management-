@@ -52,7 +52,7 @@ public class ProfileModel : HmsPageModel
     public bool CanDiscount { get; private set; }
     public bool CanAddDisease { get; private set; }
     /// <summary>Update 20: doctors' consultations of the patient (diagnosis, prescription, follow-up).</summary>
-    public IReadOnlyList<ConsultationRow>? ClinicalNotes { get; private set; }
+    public IReadOnlyList<ConsultationNoteRow>? ClinicalNotes { get; private set; }
     public bool CanConsultHere { get; private set; }
     private IDiseaseService DiseaseSvc => HttpContext.RequestServices.GetRequiredService<IDiseaseService>();
     private IAppointmentService Appointments => HttpContext.RequestServices.GetRequiredService<IAppointmentService>();

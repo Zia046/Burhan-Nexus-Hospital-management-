@@ -34,7 +34,7 @@ public class IndexModel : HmsPageModel
     public IReadOnlyList<Appointment> TodayList { get; private set; } = Array.Empty<Appointment>();
     public HashSet<long> Consulted { get; private set; } = new();
     public IReadOnlyList<PatientListItem> Found { get; private set; } = Array.Empty<PatientListItem>();
-    public IReadOnlyList<ConsultationRow> Recent { get; private set; } = Array.Empty<ConsultationRow>();
+    public IReadOnlyList<ConsultationNoteRow> Recent { get; private set; } = Array.Empty<ConsultationNoteRow>();
 
     public async Task OnGetAsync()
     {

@@ -28,7 +28,7 @@ public class RecordsModel : HmsPageModel
     public bool CanViewAll { get; private set; }
     public string? OwnName { get; private set; }
     public IReadOnlyList<BurhanNexus.HMS.Core.Domain.Doctor> Doctors { get; private set; } = Array.Empty<BurhanNexus.HMS.Core.Domain.Doctor>();
-    public IReadOnlyList<ConsultationRow> Rows { get; private set; } = Array.Empty<ConsultationRow>();
+    public IReadOnlyList<ConsultationNoteRow> Rows { get; private set; } = Array.Empty<ConsultationNoteRow>();
 
     public async Task OnGetAsync()
     {

@@ -33,7 +33,7 @@ public sealed class ConsultationQuery
     public int Take { get; set; } = 200;
 }
 
-public sealed record ConsultationRow(long Id, string Number, DateOnly Date, int DoctorId, string DoctorName, long PatientId, string PatientNumber, string PatientName,
+public sealed record ConsultationNoteRow(long Id, string Number, DateOnly Date, int DoctorId, string DoctorName, long PatientId, string PatientNumber, string PatientName,
     string Diagnosis, string? Prescription, string? TreatmentNotes, DateOnly? FollowUpDate, int Revision);
 
 /// <summary>Who may see / change consultations: a doctor sees and edits his own; "View All Doctors' Consultations" sees every doctor's.</summary>
@@ -52,7 +52,7 @@ public interface IConsultationService
     Task<ServiceResult<long>> SaveAsync(long? id, ConsultationInput input, string? reason, uint? rowVersion, CancellationToken ct = default);
     Task<Consultation?> GetAsync(long id, CancellationToken ct = default);
     Task<IReadOnlyList<ConsultationRevision>> RevisionsAsync(long id, CancellationToken ct = default);
-    Task<IReadOnlyList<ConsultationRow>> ListAsync(ConsultationQuery q, CancellationToken ct = default);
+    Task<IReadOnlyList<ConsultationNoteRow>> ListAsync(ConsultationQuery q, CancellationToken ct = default);
     /// <summary>Audit trail: a doctor opened a patient record / a consultation document was printed.</summary>
     Task LogAccessAsync(string action, string entityType, string entityId, string description, CancellationToken ct = default);
 }
@@ -183,7 +183,7 @@ public sealed class ConsultationService : IConsultationService
     public async Task<IReadOnlyList<ConsultationRevision>> RevisionsAsync(long id, CancellationToken ct = default) =>
         await _db.ConsultationRevisions.AsNoTracking().Where(r => r.ConsultationId == id).OrderByDescending(r => r.Revision).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<ConsultationRow>> ListAsync(ConsultationQuery q, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ConsultationNoteRow>> ListAsync(ConsultationQuery q, CancellationToken ct = default)
     {
         var query = _db.Consultations.AsNoTracking().AsQueryable();
         if (q.DoctorId is int d) query = query.Where(c => c.DoctorId == d);
@@ -198,7 +198,7 @@ public sealed class ConsultationService : IConsultationService
         var rows = await query.OrderByDescending(c => c.ConsultationDate).ThenByDescending(c => c.Id).Take(Math.Clamp(q.Take, 1, 1000))
             .Select(c => new { c.Id, c.ConsultationDate, c.DoctorId, Doctor = c.Doctor!.Name, c.PatientId, c.Patient!.PatientNumber, c.Patient.FullName,
                 c.Diagnosis, c.Prescription, c.TreatmentNotes, c.FollowUpDate, c.Revision }).ToListAsync(ct);
-        return rows.Select(r => new ConsultationRow(r.Id, $"RX-{r.Id:D6}", r.ConsultationDate, r.DoctorId, r.Doctor, r.PatientId, r.PatientNumber, r.FullName,
+        return rows.Select(r => new ConsultationNoteRow(r.Id, $"RX-{r.Id:D6}", r.ConsultationDate, r.DoctorId, r.Doctor, r.PatientId, r.PatientNumber, r.FullName,
             r.Diagnosis, r.Prescription, r.TreatmentNotes, r.FollowUpDate, r.Revision)).ToList();
     }
 

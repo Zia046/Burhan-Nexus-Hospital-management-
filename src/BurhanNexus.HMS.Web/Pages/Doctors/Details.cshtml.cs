@@ -26,7 +26,7 @@ public class DetailsModel : HmsPageModel
     public bool CanLogins { get; private set; }
     public bool CanEdit { get; private set; }
     public bool CanRecords { get; private set; }
-    public IReadOnlyList<ConsultationRow> Recent { get; private set; } = Array.Empty<ConsultationRow>();
+    public IReadOnlyList<ConsultationNoteRow> Recent { get; private set; } = Array.Empty<ConsultationNoteRow>();
 
     private async Task<bool> LoadAsync()
     {
